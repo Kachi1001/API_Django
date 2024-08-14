@@ -28,27 +28,35 @@ SECRET_KEY = config("DJ_SECRET_KEY")
 
 DEBUG = True
 
-ALLOWED_HOSTS = [config("DJ_HOST"), '127.0.0.1']
+ALLOWED_HOSTS = [config("DJ_HOST"), '127.0.0.1', '*']
 
 
 # Application definition
 
 INSTALLED_APPS = [
+    'corsheaders',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'API',
     'models.Lancamento_obra',
     'models.TI',
-    'models.Reservas'
+    'models.Reservas',
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware',
+    'django.middleware.common.CommonMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+CORS_ALLOWED_ORIGINS = [
+    "http://127.0.0.1:8000",  # Domínio que está fazendo a requisição
+    "http://servidor.exemplo:8001", # Produção
+    "http://servidor.exemplo:8002", # Teste
+    "http://servidor.exemplo:8000", # Debug
 ]
 
 ROOT_URLCONF = 'Site_Django.urls'
