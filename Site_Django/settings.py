@@ -53,13 +53,12 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 CORS_ALLOWED_ORIGINS = [
-    "localhost"
     "http://127.0.0.1:8000",  # Domínio que está fazendo a requisição
     "http://servidor.exemplo:8001", # Produção
     "http://servidor.exemplo:8002", # Teste
-    "http://servidor.exemplo:8000", # Debug
+    "http://servidor.exemplo:8000" # Debug
 ]
-
+CORS_ALLOW_CREDENTIALS = True
 ROOT_URLCONF = 'Site_Django.urls'
 
 TEMPLATES = []
