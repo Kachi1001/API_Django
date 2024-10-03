@@ -1,76 +1,30 @@
-from django.http import JsonResponse
 from .models import *
 from .views import *
 from django.core.paginator import Paginator
 from django.db.models import Q
-
-def getTable(tabela, value):
-    if tabela == 'atividade':
-        retorno = {
-            'data': Atividade.objects.all(),
-            'filter': Q(id__icontains=value) | Q(colaborador__icontains=value) | Q(obra__id__icontains=value) | Q(diario__icontains=value)  
-        }
-    elif tabela == 'colaborador':
-        retorno = {
-            'data':Colaborador.objects.all(),
-            'filter':Q(nome__icontains=value) | Q(funcao__icontains=value)            
-        }
-    elif tabela == 'obra':
-        retorno = {
-        'data':Obra.objects.all(),
-        'filter' :Q(empresa__icontains=value) | Q(id__icontains=value) | Q(cidade__icontains=value)
-        }
-    elif tabela == 'diario':
-        retorno = {
-        'data':Diarioobra.objects.all(),
-        'filter':Q(id__icontains=value) | Q(data__icontains=value) | Q(obra__id__icontains=value) | Q(encarregado__icontains=value)
-        }
-    elif tabela == 'incompletos':
-        retorno = {
-        'data':Incompletos.objects.all(),
-        'filter':Q(nome__icontains=value) | Q(dia__icontains=value) | Q(obra__icontains=value) | Q(encarregado__icontains=value)
-        }
-        
-    elif tabela == 'hora_mes':
-        retorno = {
-        'data':HoraMes.objects.all(),
-        'filter':Q(colaborador__icontains=value) | Q(competencia__icontains=value) | Q(contrato__icontains=value)
-        }
-    elif tabela == 'efetividade':
-        retorno = {
-        'data':Efetividade.objects.all(),
-        'filter':''
-        }
-    elif tabela == 'programacao':
-        retorno = {
-        'data': Localizacaoprogramada.objects.all(),
-        'filter': Q(colaborador__icontains=value) | Q(obra__id__icontains=value) | Q(iniciosemana__icontains=value) | Q(encarregado__icontains=value)
-        }
-    elif tabela == 'descontos_resumo':
-        retorno = {
-        'data': DescontosResumo.objects.all(),
-        'filter':Q(encarregado__icontains=value) | Q(colaborador__icontains=value) | Q(dia__icontains=value)
-        }
-    elif tabela == 'diarias':
-        retorno = {
-        'data': Diarias.objects.all(),
-        'filter':Q(competencia__icontains=value) | Q(colaborador__icontains=value)
-        }
-    return retorno
-
-    
-def buildTable(request, table):
+value = None
+def buildTable(request, table, queryset):
     search_value = request.GET.get('search', '').strip()
-    values = getTable(table, search_value)
+    filtros = {
+        'atividade':Q(id__icontains=search_value) | Q(colaborador__icontains=search_value) | Q(obra__id__icontains=search_value) | Q(diario__icontains=search_value),
+        'colaborador':Q(nome__icontains=search_value) | Q(funcao__icontains=search_value),
+        'obra':Q(empresa__icontains=search_value) | Q(id__icontains=search_value) | Q(cidade__icontains=search_value),
+        'diario':Q(id__icontains=search_value) | Q(data__icontains=search_value) | Q(obra__id__icontains=search_value) | Q(encarregado__icontains=search_value),
+        'incompletos':Q(nome__icontains=search_value) | Q(dia__icontains=search_value) | Q(obra__icontains=search_value) | Q(encarregado__icontains=search_value),
+        'hora_mes':Q(colaborador__icontains=search_value) | Q(competencia__icontains=search_value) | Q(contrato__icontains=search_value),
+        'programacao':Q(colaborador__icontains=search_value) | Q(obra__id__icontains=search_value) | Q(iniciosemana__icontains=search_value) | Q(encarregado__icontains=search_value),
+        'descontos_resumo':Q(encarregado__icontains=search_value) | Q(colaborador__icontains=search_value) | Q(dia__icontains=search_value),
+        'diarias':Q(competencia__icontains=search_value) | Q(colaborador__icontains=search_value),
+    }
+    
     sort_order = request.GET.get('order', 'desc')
     sort_field = request.GET.get('sort', 'pk') 
     page_number = int(request.GET.get('offset', 1))
-    queryset = values['data']
     # print(json.loads(request.GET.get('filter',))) 
     page_size = int(request.GET.get('limit', 10)) if request.GET.get('limit') else len(queryset)
     # Filtrando com base na busca
     if search_value:
-        queryset = queryset.filter(values['filter'])  # Ajuste o campo conforme necessário
+        queryset = queryset.filter(filtros.get(table))  # Ajuste o campo conforme necessário
 
     # Ordenando os dados
     if sort_order == 'asc':

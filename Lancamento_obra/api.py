@@ -10,7 +10,7 @@ from django.http import JsonResponse
 from .mani import *
 from .serializers import *
 from .tables import buildTable
-from media.api import upload
+from Midia.api import upload
 
 retorno200 = Response({'message':'Sucesso'}, status=200)
 retorno400 = Response({'message':'Método não encontrado'}, status=400)
@@ -27,7 +27,7 @@ port = settings.DATABASES['default']['PORT']
 def funçãoSQL(funcao): 
     conn = psycopg2.connect(dbname=dbname, user=user, password=password, host=host, port=port)
     cursor = conn.cursor()
-    
+    print(funcao)
     try:
         # Executando a função
         cursor.execute(f"SELECT {funcao}")
@@ -45,15 +45,22 @@ def funçãoSQL(funcao):
 
 @api_view(['GET'])
 def funcao(request):
-    funcao_void = ['atualizar_tabelas']
+    def get_formatter(value):
+        value = parametro.get(value, None)
+        if value != None:
+            return "'" + str(value) + "'"
+        return 'null'
+        
+    funcao_void = ['atualizar_tabelas',]
     metodo = request.GET.get('metodo')
     if metodo in funcao_void:
         return funçãoSQL(metodo+'()')
 
     parametro = json.loads(request.GET.get('parametro'))
     if metodo == 'efetividade':
-        return funçãoSQL(f"get_efetividade('{parametro.get("colaborador", '')}','{parametro.get("obra" , '')}','{parametro.get("dataini", '2000-01-01')}','{parametro.get("datafim", '2050-01-01')}')")
-    
+        return funçãoSQL(f"get_efetividade({get_formatter('colaborador')},{get_formatter('obra')},'{parametro.get("dataini", '2000-01-01')}','{parametro.get("datafim", '2050-01-01')}')")
+    elif metodo == 'subconsulta_lancamento':
+        return funçãoSQL(f"{metodo}('{parametro.get("colaborador", '')}','{parametro.get("dia", '2050-01-01')}')")
     return retorno400
 
 
@@ -67,6 +74,11 @@ dictModels = {
     'supervisor': Supervisor,
     'funcao': Funcao,
     'colaborador': Colaborador,
+    'descontos_resumo': DescontosResumo,
+    'diarias':Diarias,
+    'efetividade':Efetividade,
+    'hora_mes':HoraMes,
+    'incompletos':Incompletos,
 }
 
 @api_view(['POST'])
@@ -100,7 +112,7 @@ def register(request):
             return Response({'method':'Registro','message':'Houve algum problema no upload da imagem'}, status=400)
     return mani.create(parametro,obj())
     
-@api_view(['POST'])
+@api_view(['PATCH'])
 def update(request):
     metodo = request.POST.get('metodo')
     parametro = json.loads(request.POST.get('parametro'))
@@ -114,7 +126,7 @@ def update(request):
     
     
         
-@api_view(['POST'])
+@api_view(['DELETE'])
 def deletar(request):
     metodo = request.POST.get('metodo')
     id = request.POST.get('parametro')
@@ -137,24 +149,21 @@ def get_table(request):
     metodo = request.GET.get('metodo')
     parametro = request.GET.get('parametro')
     value = None
-    if metodo == 'select':
-        if parametro == 'funcao':
-            value = Funcao.objects.all().values('funcao')
-        if parametro == 'supervisor_id':
-            value = Supervisor.objects.all().filter(ativo=True).values('supervisor', 'ativo').order_by('supervisor')
-        if parametro == 'atividade_id':
-            value = TipoAtividade.objects.all().values('tipo', 'indice').order_by('indice')
-        if parametro == 'obra_id':
-            value = Obra.objects.all().order_by('id').values('id', 'empresa', 'cidade', 'finalizada')
-        if parametro == 'colaborador':
-            value = Colaborador.objects.all().values('id', 'nome', 'demissao').order_by('nome')
-        if parametro == 'encarregado':
-            value = Colaborador.objects.all().filter(encarregado=True).values('id', 'nome').order_by('nome')
-    elif metodo == 'table':
-        if parametro == 'funcao':
-            value = Funcao.objects.all().values('funcao', 'id')
-        if parametro == 'supervisor':
-            value = Supervisor.objects.all().values('supervisor', 'ativo')
+    metodos = {
+        'select': {
+            'funcao': Funcao.objects.all().values('funcao'),
+            'supervisor_id': Supervisor.objects.all().filter(ativo=True).values('supervisor', 'ativo').order_by('supervisor'),
+            'obra_id': Obra.objects.all().order_by('id').values('id', 'empresa', 'cidade', 'finalizada'),
+            'atividade_id': TipoAtividade.objects.all().values('tipo', 'indice').order_by('indice'), 
+            'colaborador': Colaborador.objects.all().values('id', 'nome', 'demissao').order_by('nome'),
+            'encarregado': Colaborador.objects.all().filter(encarregado=True).values('id', 'nome').order_by('nome')
+        },
+        'table': {
+            'funcao': Funcao.objects.all().values('funcao', 'id'),
+            'supervisor': Supervisor.objects.all().values('supervisor', 'ativo')
+        }
+    }
+    value = metodos.get(metodo).get(parametro)
     if value == None:
         return Response({'method':'Tabela','message':'Método não encontrado'}, status=400)
     else:
@@ -162,16 +171,19 @@ def get_table(request):
 
 @api_view(['GET'])
 def tabela(request, table):
-    return JsonResponse(buildTable(request, table), safe=False)
+    return JsonResponse(buildTable(request, table, dictModels.get(table).objects.all()), safe=False)
 
 @api_view(['GET'])
 def get_data(request):
     metodo = request.GET.get('metodo')
     id = request.GET.get('parametro')
-    if metodo != 'diario':
-        obj = dictModels.get(metodo).objects.all().filter(id=id)
-    else:
+    if metodo == 'diario':
         obj = Diarioobra.objects.all().filter(diario=id)
+    elif metodo == 'lanc_dia':
+        colab = request.GET.get('colaborador').replace('%20', ' ')
+        obj = Atividade.objects.all().filter(colaborador=colab,dia=request.GET.get('dia'))
+    else:
+        obj = dictModels.get(metodo).objects.all().filter(id=id)
     
     value = list(obj.values())
 
