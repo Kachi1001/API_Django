@@ -29,7 +29,7 @@ SECRET_KEY = config("DJ_SECRET_KEY")
 DEBUG = config('DJ_DEBUG', default=False, cast=bool)
 
 
-ALLOWED_HOSTS = config("DJ_ALLOWED_HOSTS", default="127.0.0.1").split(",")
+ALLOWED_HOSTS = config("DJ_ALLOWED_HOSTS", default="servidor.exemplo").split(",")
 
 
 
