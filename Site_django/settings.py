@@ -68,7 +68,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://127.0.0.1:80",  # Domínio que está fazendo a requisição
     "http://servidor.exemplo:80", # Produção
     "http://servidor.exemplo:81", # Teste
-    "http://servidor.exemplo:81" # Debug
+    "http://servidor.exemplo:83" # Debug
 ]
 
 CORS_ALLOW_ALL_ORIGINS = True
