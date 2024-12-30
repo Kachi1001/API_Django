@@ -10,7 +10,7 @@
             "request": "launch",
             "args": [
                 "runserver",
-                "servidor.exemplo:8003"
+                "servidor.exemplo:83"
             ],
             "django": true,
             "program": "${workspaceFolder}\\manage.py"

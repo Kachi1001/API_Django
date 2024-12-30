@@ -12,7 +12,7 @@ class Incompletos(models.Model):
         managed = False
         db_table = 'incompletos'
         
-class HoraMes(models.Model):
+class hora_mes(models.Model):
     competencia = models.CharField(primary_key=True)
     contrato = models.CharField()
     colaborador = models.CharField()
@@ -81,3 +81,27 @@ class Alocacoes(models.Model):
     class Meta:
         managed = False
         db_table = 'alocacoes'
+        
+class Diarias(models.Model):
+    colaborador = models.CharField(max_length=255, blank=True, primary_key=True)
+    competencia = models.TextField(blank=True, null=True)
+    diarias = models.DecimalField(max_digits=4, decimal_places=1, blank=True, null=True)
+    valor_diaria = models.DecimalField(max_digits=6, decimal_places=1, blank=True, null=True)
+    total_diarias = models.DecimalField(max_digits=6, decimal_places=1, blank=True, null=True)
+    horas = models.DecimalField(max_digits=6, decimal_places=1, blank=True, null=True)
+    valor_horas = models.DecimalField(max_digits=6, decimal_places=1, blank=True, null=True)
+    valor_total = models.DecimalField(max_digits=6, decimal_places=1, blank=True, null=True)
+
+    class Meta:
+        managed = False
+        db_table = 'diarias_ok'
+
+
+class Indicadores(models.Model):
+    competencia = models.CharField(primary_key=True)
+    indice = models.CharField()
+    numeric = models.IntegerField()
+    
+    class Meta:
+        db_table = 'indicadores'
+        managed = False
