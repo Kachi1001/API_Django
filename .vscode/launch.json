@@ -13,7 +13,7 @@
                 "servidor.exemplo:83"
             ],
             "django": true,
-            "program": "${workspaceFolder}\\manage.py"
+            "program": "${workspaceFolder}\\manage.py",
         }
     ]
 }
